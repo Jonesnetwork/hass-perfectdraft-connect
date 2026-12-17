@@ -10,10 +10,11 @@
         }
       },
       "token": {
-        "title": "Verification Token",
-        "description": "Paste a verification token from PerfectDraft's website. See the [setup instructions](https://github.com/Jonesnetwork/hass-perfectdraft-connect#step-2-verification-token) for the 30-second walkthrough. The token expires in 2 minutes, so generate it right before pasting.",
+        "title": "V2 verification",
+        "description": "Supply a fresh verification token and site value from an authorized PerfectDraft verification flow. Successful login replaces the existing session during reauthentication.",
         "data": {
-          "recaptcha_token": "Verification Token"
+          "verification_site": "Verification site",
+          "verification_token": "Verification token"
         }
       },
       "reauth_confirm": {
@@ -28,7 +29,9 @@
     "error": {
       "invalid_auth": "Authentication failed. Token may have expired (2 min limit) or credentials are wrong. Try again with a fresh token.",
       "cannot_connect": "Cannot connect to PerfectDraft service.",
-      "unknown": "An unexpected error occurred."
+      "unknown": "An unexpected error occurred.",
+      "v2_rejected": "V2 authentication rejected or no machine returned. Check logs and verification.",
+      "v2_api_failed": "V2 API compatibility or connection check failed. Existing setup unchanged."
     },
     "abort": {
       "already_configured": "This Perfect Draft Connect account is already configured.",
@@ -38,56 +41,140 @@
   },
   "entity": {
     "sensor": {
-      "temperature": { "name": "Temperature" },
-      "keg_remaining": { "name": "Keg Remaining" },
-      "pints_remaining": { "name": "Pints Remaining" },
-      "connection": { "name": "Connection" },
-      "door": { "name": "Door" },
-      "pours": { "name": "Pours" },
-      "last_pour": { "name": "Last Pour" },
-      "last_pour_pints": { "name": "Last Pour Pints" },
-      "firmware": { "name": "Firmware" },
-      "mode": { "name": "Mode" },
-      "lager_api_status": { "name": "Lager-top API status" },
-      "active_keg_product_id": { "name": "Active Keg Product ID" },
-      "active_keg_inserted_at": { "name": "Active Keg Inserted" },
-      "keg_age": { "name": "Keg Age" },
-      "beer_name": { "name": "Beer" },
-      "favorite_beers": { "name": "Favorite Beers" },
-      "available_beers": { "name": "Available Beers" },
-      "catalogue_job": { "name": "Catalogue Job" },
-      "keg_volume": { "name": "Keg Volume" },
-      "keg_type": { "name": "Keg Type" },
-      "keg_pressure": { "name": "Keg Pressure" },
-      "target_temperature": { "name": "Target Temperature" },
-      "pressure_setpoint": { "name": "Pressure Setpoint" },
-      "boost": { "name": "Boost" },
-      "eco_temperature": { "name": "Eco Temperature" },
-      "volume_threshold": { "name": "Volume Threshold" },
-      "volume_threshold_pints": { "name": "Volume Threshold Pints" },
-      "time_to_target_temperature": { "name": "Time to Target Temperature" },
-      "last_pour_duration": { "name": "Last Pour Duration" },
-      "keg_freshness": { "name": "Keg Freshness" }
+      "temperature": {
+        "name": "Temperature"
+      },
+      "keg_remaining": {
+        "name": "Keg Remaining"
+      },
+      "pints_remaining": {
+        "name": "Pints Remaining"
+      },
+      "connection": {
+        "name": "Connection"
+      },
+      "door": {
+        "name": "Door"
+      },
+      "pours": {
+        "name": "Pours"
+      },
+      "last_pour": {
+        "name": "Last Pour"
+      },
+      "last_pour_pints": {
+        "name": "Last Pour Pints"
+      },
+      "firmware": {
+        "name": "Firmware"
+      },
+      "mode": {
+        "name": "Mode"
+      },
+      "lager_api_status": {
+        "name": "Lager-top API status"
+      },
+      "active_keg_product_id": {
+        "name": "Active Keg Product ID"
+      },
+      "active_keg_inserted_at": {
+        "name": "Active Keg Inserted"
+      },
+      "keg_age": {
+        "name": "Keg Age"
+      },
+      "beer_name": {
+        "name": "Beer"
+      },
+      "favorite_beers": {
+        "name": "Favorite Beers"
+      },
+      "available_beers": {
+        "name": "Available Beers"
+      },
+      "catalogue_job": {
+        "name": "Catalogue Job"
+      },
+      "keg_volume": {
+        "name": "Keg Volume"
+      },
+      "keg_type": {
+        "name": "Keg Type"
+      },
+      "keg_pressure": {
+        "name": "Keg Pressure"
+      },
+      "target_temperature": {
+        "name": "Target Temperature"
+      },
+      "pressure_setpoint": {
+        "name": "Pressure Setpoint"
+      },
+      "boost": {
+        "name": "Boost"
+      },
+      "eco_temperature": {
+        "name": "Eco Temperature"
+      },
+      "volume_threshold": {
+        "name": "Volume Threshold"
+      },
+      "volume_threshold_pints": {
+        "name": "Volume Threshold Pints"
+      },
+      "time_to_target_temperature": {
+        "name": "Time to Target Temperature"
+      },
+      "last_pour_duration": {
+        "name": "Last Pour Duration"
+      },
+      "keg_freshness": {
+        "name": "Keg Freshness"
+      }
     },
     "number": {
-      "target_temperature_control": { "name": "Target Temperature" },
-      "eco_temperature_control": { "name": "Eco Temperature" },
-      "ideal_temperature_control": { "name": "Ideal Beer Temperature" }
+      "target_temperature_control": {
+        "name": "Target Temperature"
+      },
+      "eco_temperature_control": {
+        "name": "Eco Temperature"
+      },
+      "ideal_temperature_control": {
+        "name": "Ideal Beer Temperature"
+      }
     },
     "select": {
-      "mode_control": { "name": "Mode" },
-      "volume_threshold_control": { "name": "Volume Threshold" }
+      "mode_control": {
+        "name": "Mode"
+      },
+      "volume_threshold_control": {
+        "name": "Volume Threshold"
+      }
     },
     "switch": {
-      "boost_control": { "name": "Boost" },
-      "eco_mode_control": { "name": "Eco Mode" }
+      "boost_control": {
+        "name": "Boost"
+      },
+      "eco_mode_control": {
+        "name": "Eco Mode"
+      }
     },
     "button": {
-      "apply_ideal_temperature": { "name": "Apply Ideal Temperature" },
-      "add_current_beer_favorite": { "name": "Add Current Beer To Favorites" },
-      "refresh_beer_metadata": { "name": "Refresh Beer Metadata" },
-      "update_favorites": { "name": "Update Favorites" },
-      "update_available_beers": { "name": "Discover New Beers" }
+      "apply_ideal_temperature": {
+        "name": "Apply Ideal Temperature"
+      },
+      "add_current_beer_favorite": {
+        "name": "Add Current Beer To Favorites"
+      },
+      "refresh_beer_metadata": {
+        "name": "Refresh Beer Metadata"
+      },
+      "update_favorites": {
+        "name": "Update Favorites"
+      },
+      "update_available_beers": {
+        "name": "Discover New Beers"
+      }
     }
   },
   "options": {

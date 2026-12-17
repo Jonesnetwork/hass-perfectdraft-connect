@@ -7,7 +7,7 @@ import logging
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ConfigEntryAuthFailed
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.entity import EntityCategory
@@ -107,6 +107,8 @@ SET_LOCAL_BEER_SCHEMA = vol.Schema(
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up PerfectDraft from a config entry."""
+    if entry.data.get("auth_method") != "v2":
+        raise ConfigEntryAuthFailed("V2 authentication required for this experimental release")
     session = async_get_clientsession(hass)
     client = PerfectDraftApiClient(session)
     domain_data = hass.data.setdefault(DOMAIN, {})

@@ -1,0 +1,2 @@
+# V2-only alpha.2
+Existing entries without auth_method=v2 deliberately request reauthentication on startup. No legacy sign-in fallback. Supply fresh authorized verification site/token; automatic acquisition is not implemented. Successful profile and machine read saves V2 tokens to the existing entry. Existing Cognito refresh remains experimental for V2 tokens. Roll back to v1.0.0 and reauthenticate if necessary. Full HA runtime tests not run. Do not delete the existing entry. This package replaces the earlier alpha.2 preview.

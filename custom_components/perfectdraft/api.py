@@ -11,6 +11,7 @@ from typing import Any
 
 import aiohttp
 
+from .auth_v2 import AuthTokens
 from .const import API_BASE_URL, API_KEY, COGNITO_CLIENT_ID, COGNITO_REGION, RECAPTCHA_ACTION, RECAPTCHA_DOMAIN
 from .exceptions import (
     AuthenticationError,
@@ -161,6 +162,37 @@ class PerfectDraftApiClient:
 
         _LOGGER.debug("Authenticated successfully")
         return result
+
+    async def authenticate_v2(
+        self, email: str, password: str, verification_token: str, verification_site: str
+    ) -> None:
+        """Submit a fresh verification token from an authorized provider flow."""
+        if not verification_token.strip() or not verification_site.strip():
+            raise AuthenticationError("Verification is required")
+        headers = {
+            "Accept": "application/json",
+            "x-captcha-token": verification_token,
+            "x-captcha-site": verification_site,
+            "x-app-installation-id": self._lager_installation,
+            "x-app-device-id": self._lager_installation,
+            "x-correlation-id": str(uuid4()),
+        }
+        try:
+            async with self._session.post(
+                "https://api.perfectdraft.com/auth/v2/signin",
+                json={"emailAddress": email, "password": password},
+                headers=headers, timeout=aiohttp.ClientTimeout(total=20),
+                allow_redirects=False,
+            ) as response:
+                if response.status != 200:
+                    _LOGGER.warning("V2 sign-in rejected (HTTP %s)", response.status)
+                    raise AuthenticationError(f"V2 sign-in rejected (HTTP {response.status})")
+                tokens = AuthTokens.from_response(await response.json(content_type=None))
+        except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
+            raise PerfectDraftConnectionError("V2 sign-in connection failed") from exc
+        except ValueError as exc:
+            raise AuthenticationError("Invalid V2 authentication response") from exc
+        tokens.apply(self)
 
     async def refresh_access_token(self) -> dict[str, Any]:
         """Refresh tokens directly via AWS Cognito (bypasses API gateway + reCAPTCHA)."""

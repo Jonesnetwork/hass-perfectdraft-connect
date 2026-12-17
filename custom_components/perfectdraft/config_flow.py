@@ -42,96 +42,46 @@ class PerfectDraftConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._email: str | None = None
         self._password: str | None = None
 
-    async def async_step_user(
-        self, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
-        """Step 1: collect email and password."""
-        errors: dict[str, str] = {}
-
+    async def async_step_user(self, user_input=None):
         if user_input is not None:
             self._email = user_input[CONF_EMAIL]
             self._password = user_input[CONF_PASSWORD]
             return await self.async_step_token()
+        return self.async_show_form(step_id="user", data_schema=vol.Schema({
+            vol.Required(CONF_EMAIL): str, vol.Required(CONF_PASSWORD): str}))
 
-        return self.async_show_form(
-            step_id="user",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_EMAIL): str,
-                    vol.Required(CONF_PASSWORD): str,
-                }
-            ),
-            errors=errors,
-        )
-
-    async def async_step_token(
-        self, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
-        """Step 2: collect reCAPTCHA token from user."""
-        errors: dict[str, str] = {}
-
+    async def async_step_token(self, user_input=None):
+        errors = {}
         if user_input is not None:
-            recaptcha_token = user_input[CONF_RECAPTCHA_TOKEN].strip()
-
-            session = async_get_clientsession(self.hass)
-            client = PerfectDraftApiClient(session)
-
+            client = PerfectDraftApiClient(async_get_clientsession(self.hass))
             try:
-                await client.authenticate(self._email, self._password, recaptcha_token)
-            except AuthenticationError as err:
-                _LOGGER.error("Authentication failed: %s", err.display_reason)
-                errors["base"] = "invalid_auth"
-            except PerfectDraftConnectionError:
-                _LOGGER.error("Connection failed during authentication")
-                errors["base"] = "cannot_connect"
-            except PerfectDraftApiError:
-                _LOGGER.error("API error during authentication")
-                errors["base"] = "unknown"
+                await client.authenticate_v2(self._email, self._password,
+                    user_input["verification_token"], user_input["verification_site"])
+                profile = await client.get_user_profile()
+                machine_id = _extract_machine_id(profile)
+                if not machine_id:
+                    raise AuthenticationError("No machine returned")
+                await client.get_machine_details(machine_id)
+            except AuthenticationError:
+                _LOGGER.warning("V2 authentication or account validation rejected")
+                errors["base"] = "v2_rejected"
+            except (PerfectDraftApiError, PerfectDraftConnectionError):
+                _LOGGER.warning("V2 API compatibility check failed")
+                errors["base"] = "v2_api_failed"
             else:
-                try:
-                    profile = await client.get_user_profile()
-                except (PerfectDraftApiError, PerfectDraftConnectionError):
-                    errors["base"] = "cannot_connect"
-                else:
-                    machine_id = _extract_machine_id(profile)
-                    authenticated_email = str(
-                        profile.get(CONF_EMAIL) or self._email
-                    ).strip()
-                    entry_data = {
-                        CONF_EMAIL: authenticated_email,
-                        CONF_ACCESS_TOKEN: client.access_token,
-                        CONF_ID_TOKEN: client.id_token,
-                        CONF_REFRESH_TOKEN: client.refresh_token,
-                        CONF_MACHINE_ID: machine_id,
-                    }
-
-                    await self.async_set_unique_id(authenticated_email.lower())
-
-                    if self.source == config_entries.SOURCE_REAUTH:
-                        self._abort_if_unique_id_mismatch(reason="wrong_account")
-                        self._password = None
-                        return self.async_update_reload_and_abort(
-                            self._get_reauth_entry(),
-                            data_updates=entry_data,
-                        )
-
-                    self._abort_if_unique_id_configured()
-                    self._password = None
-
-                    return self.async_create_entry(
-                        title=f"Perfect Draft Connect ({authenticated_email})",
-                        data=entry_data,
-                    )
-
-        return self.async_show_form(
-            step_id="token",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_RECAPTCHA_TOKEN): str,
-                }
-            ),
-            errors=errors,
-        )
+                email = str(profile.get(CONF_EMAIL) or self._email).strip()
+                entry_data = {CONF_EMAIL: email, CONF_ACCESS_TOKEN: client.access_token,
+                    CONF_ID_TOKEN: client.id_token, CONF_REFRESH_TOKEN: client.refresh_token,
+                    CONF_MACHINE_ID: machine_id, "auth_method": "v2"}
+                await self.async_set_unique_id(email.lower())
+                self._password = None
+                if self.source == config_entries.SOURCE_REAUTH:
+                    self._abort_if_unique_id_mismatch(reason="wrong_account")
+                    return self.async_update_reload_and_abort(self._get_reauth_entry(), data_updates=entry_data)
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(title=f"Perfect Draft Connect ({email})", data=entry_data)
+        return self.async_show_form(step_id="token", errors=errors, data_schema=vol.Schema({
+            vol.Required("verification_site"): str, vol.Required("verification_token"): str}))
 
     async def async_step_reauth(
         self, entry_data: dict[str, Any]
