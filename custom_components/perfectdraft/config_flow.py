@@ -21,6 +21,7 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     MIN_SCAN_INTERVAL,
+    RECAPTCHA_DOMAIN,
 )
 from .exceptions import (
     AuthenticationError,
@@ -81,7 +82,7 @@ class PerfectDraftConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(title=f"Perfect Draft Connect ({email})", data=entry_data)
         return self.async_show_form(step_id="token", errors=errors, data_schema=vol.Schema({
-            vol.Required("verification_site"): str, vol.Required("verification_token"): str}))
+            vol.Required("verification_site", default=RECAPTCHA_DOMAIN): str, vol.Required("verification_token"): str}))
 
     async def async_step_reauth(
         self, entry_data: dict[str, Any]

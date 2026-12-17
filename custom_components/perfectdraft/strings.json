@@ -11,9 +11,9 @@
       },
       "token": {
         "title": "V2 verification",
-        "description": "Supply a fresh verification token and site value from an authorized PerfectDraft verification flow. Successful login replaces the existing session during reauthentication.",
+        "description": "Open the [official PerfectDraft website](https://www.perfectdraft.com) for supported verification. Supply a fresh verification token issued for this login. The website URL is prefilled as an experimental site value; compatibility with V2 is unconfirmed. Successful login replaces the existing session.",
         "data": {
-          "verification_site": "Verification site",
+          "verification_site": "Verification site (experimental, editable)",
           "verification_token": "Verification token"
         }
       },
