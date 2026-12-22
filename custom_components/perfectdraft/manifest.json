@@ -1,7 +1,7 @@
 {
   "domain": "perfectdraft",
   "name": "Perfect Draft Connect",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "documentation": "https://github.com/Jonesnetwork/hass-perfectdraft-connect",
   "issue_tracker": "https://github.com/Jonesnetwork/hass-perfectdraft-connect/issues",
   "codeowners": [

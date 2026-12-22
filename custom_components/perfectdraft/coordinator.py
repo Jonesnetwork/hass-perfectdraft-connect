@@ -16,6 +16,7 @@ from homeassistant.helpers.update_coordinator import (
 
 from .api import PerfectDraftApiClient
 from .beer_data import PerfectDraftBeerData
+from .catalogue import product_id_from_ref
 from .const import (
     CONF_MACHINE_ID,
     CONF_SCAN_INTERVAL,
@@ -216,10 +217,7 @@ class PerfectDraftDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
 def _product_id_from_keg(active_keg: dict[str, Any]) -> str | None:
     """Extract product ID from active keg metadata."""
-    keg = active_keg.get("keg")
-    if not keg:
-        return None
-    return str(keg).rsplit("/", 1)[-1]
+    return product_id_from_ref(active_keg.get("keg"))
 
 
 def _favorite_product_ids(profile: dict[str, Any]) -> list[str]:
@@ -233,7 +231,7 @@ def _favorite_product_ids(profile: dict[str, Any]) -> list[str]:
             continue
         if rating.get("favourite") is not True:
             continue
-        keg = rating.get("keg")
-        if keg:
-            product_ids.append(str(keg).rsplit("/", 1)[-1])
+        product_id = product_id_from_ref(rating.get("keg"))
+        if product_id:
+            product_ids.append(product_id)
     return product_ids

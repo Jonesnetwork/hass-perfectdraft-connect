@@ -19,12 +19,12 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .catalogue import lookup_product
+from .catalogue import product_id_from_ref
 from .const import DOMAIN, MAX_FAVORITE_BEER_SENSORS
 from .coordinator import PerfectDraftDataUpdateCoordinator
 from .entity import (
     catalogue_attributes,
-    catalogue_value,
+    runtime_catalogue_value,
     device_info,
     favorite_product_ids,
     lager_mode,
@@ -65,10 +65,7 @@ def _parse_datetime(value: str | None) -> datetime | None:
 
 
 def _get_keg_product_id(data: dict) -> str | None:
-    keg = _get_active_keg(data).get("keg")
-    if not keg:
-        return None
-    return str(keg).rsplit("/", 1)[-1]
+    return product_id_from_ref(_get_active_keg(data).get("keg"))
 
 
 def _get_keg_inserted_at(data: dict) -> datetime | None:
@@ -82,19 +79,12 @@ def _get_keg_age(data: dict) -> int | None:
     return max((datetime.now(timezone.utc) - inserted_at).days, 0)
 
 
-def _get_catalogue(data: dict) -> dict[str, Any]:
-    return lookup_product(_get_keg_product_id(data))
-
-
-def _catalogue_value(data: dict, key: str) -> Any:
-    value = _get_catalogue(data).get(key)
-    if isinstance(value, dict):
-        return value.get("value")
-    return value
-
-
 def _get_beer_name(data: dict) -> str | None:
-    return _catalogue_value(data, "name")
+    product_id = _get_keg_product_id(data)
+    return (
+        runtime_catalogue_value(product_id, "name", data)
+        or runtime_catalogue_value(product_id, "product_name", data)
+    )
 
 
 def _get_favorite_count(data: dict) -> int:
@@ -600,7 +590,11 @@ class PerfectDraftFavoriteBeerSensor(
         if self._index >= len(favorites):
             return None
         product_id = favorites[self._index]
-        return catalogue_value(product_id, "name") or product_id
+        return (
+            runtime_catalogue_value(product_id, "name", self.coordinator.data)
+            or runtime_catalogue_value(product_id, "product_name", self.coordinator.data)
+            or product_id
+        )
 
     @property
     def available(self) -> bool:
