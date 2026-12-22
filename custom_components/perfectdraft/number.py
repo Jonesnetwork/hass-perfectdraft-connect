@@ -182,7 +182,6 @@ class PerfectDraftIdealTemperatureNumber(
         return (
             super().available
             and product_id is not None
-            and ideal_temperature(product_id, self.coordinator.data or {}) is None
         )
 
     async def async_set_native_value(self, value: float) -> None:

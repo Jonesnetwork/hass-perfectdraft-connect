@@ -290,6 +290,8 @@ def _product_summary(hit: dict[str, Any]) -> dict[str, Any]:
         "name": hit.get("app_product_name") or hit.get("name"),
         "product_name": hit.get("name"),
         "website_product_id": str(hit.get("objectID")) if hit.get("objectID") else None,
+        "bp_product_id": hit.get("bp_product_id"),
+        "serving_temperature": hit.get("serving_temp"),
         "url": hit.get("url"),
         "sku": hit.get("sku"),
         "image_url": hit.get("image_url") or hit.get("thumbnail_url"),

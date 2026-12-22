@@ -5,12 +5,13 @@ from datetime import UTC, datetime, timedelta
 import logging
 from typing import Any
 import urllib.error
+from urllib.parse import urlparse
 
 import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
-from .catalogue import PERFECTDRAFT_CATALOGUE, lookup_product
+from .catalogue import PERFECTDRAFT_CATALOGUE, resolve_product
 from .const import DOMAIN
 from .shop import async_fetch_available_beer_catalogue, async_fetch_shop_product
 
@@ -252,7 +253,7 @@ class PerfectDraftBeerData:
         if last_fetch and _now() - last_fetch < MIN_FETCH_GAP:
             return False
 
-        url = lookup_product(product_id).get("url")
+        url = self._product_url(product_id)
         if not url:
             return False
 
@@ -279,7 +280,7 @@ class PerfectDraftBeerData:
         shop_data["shop_last_checked"] = fetched_at
         self._data.setdefault("shop_cache", {})[product_id] = shop_data
         catalogue_entry = dict((self._data.get("catalogue") or {}).get(product_id) or {})
-        catalogue_entry.update(shop_data)
+        catalogue_entry.update({key: value for key, value in shop_data.items() if value not in (None, "")})
         self._data.setdefault("catalogue", {})[product_id] = catalogue_entry
         self._data["last_shop_fetch"] = fetched_at
         await self.async_save()
@@ -312,6 +313,18 @@ class PerfectDraftBeerData:
             current.pop("back_in_stock_since", None)
             current.pop("back_in_stock_until", None)
 
+    def _product_url(self, product_id: str) -> str | None:
+        """Resolve a product URL without requesting arbitrary local override URLs."""
+        url = resolve_product(product_id, self._data).get("url")
+        if not isinstance(url, str):
+            return None
+        parsed = urlparse(url)
+        if parsed.scheme != "https" or parsed.netloc not in {
+            "www.perfectdraft.com", "perfectdraft.com",
+        }:
+            return None
+        return url
+
     def _first_due_product_id(
         self,
         product_ids: list[str],
@@ -328,6 +341,8 @@ class PerfectDraftBeerData:
         cache = self._data.get("shop_cache") or {}
         now = _now()
         for product_id in ordered:
+            if not self._product_url(product_id):
+                continue
             entry = cache.get(product_id) or {}
             last_checked = _parse_iso(entry.get("shop_last_checked"))
             ttl = (

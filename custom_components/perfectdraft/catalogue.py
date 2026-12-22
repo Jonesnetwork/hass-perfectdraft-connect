@@ -3,7 +3,14 @@ from __future__ import annotations
 
 from typing import Any
 
-PERFECTDRAFT_CATALOGUE: dict[str, dict[str, Any]] = {'1095': {'abv': '5%',
+PERFECTDRAFT_CATALOGUE: dict[str, dict[str, Any]] = {
+ '31747': {'name': 'Budweiser',
+           'product_name': 'PerfectDraft Budweiser 6L Keg',
+           'brewery': 'Budweiser',
+           'style': 'Lager',
+           'serving_temperature': '3°C',
+           'size': '6L',
+           'url': 'https://www.perfectdraft.com/en-gb/perfectdraft-budweiser-6l'},'1095': {'abv': '5%',
           'brewery': {'code': 'brewery', 'label': 'Brewery', 'value': 'Leffe'},
           'country': {'code': 'country', 'label': 'Country', 'value': 'Belgium'},
           'name': 'Leffe Ruby',
@@ -668,3 +675,37 @@ def lookup_product(product_id: str | None) -> dict[str, Any]:
     if product_id in CATALOGUE_OVERRIDES:
         return CATALOGUE_OVERRIDES[product_id]
     return PERFECTDRAFT_CATALOGUE.get(product_id, {})
+
+
+def product_id_from_ref(product_ref: Any) -> str | None:
+    """Normalize scalar and expanded API keg references."""
+    if isinstance(product_ref, dict):
+        product_ref = product_ref.get("@id") or product_ref.get("id")
+    if not isinstance(product_ref, (str, int)) or isinstance(product_ref, bool):
+        return None
+    return str(product_ref).strip().rstrip("/").rsplit("/", 1)[-1] or None
+
+
+def resolve_product(product_id: str | None, beer_data: dict[str, Any]) -> dict[str, Any]:
+    """Resolve static, live range, cached and local metadata by exact product ID."""
+    if not product_id:
+        return {}
+    product_id = str(product_id)
+    entry = dict(lookup_product(product_id))
+    products = (beer_data.get("available_beers") or {}).get("products") or []
+    # BP IDs identify app kegs; website IDs belong to a different namespace.
+    matches = [
+        product for product in products
+        if isinstance(product, dict)
+        and str(product.get("bp_product_id")) == product_id
+    ]
+    if len(matches) == 1:
+        for key, value in matches[0].items():
+            if value not in (None, "") and key not in ("stock_state",):
+                entry.setdefault(key, value)
+    for source in ("catalogue", "shop_cache", "local_catalogue"):
+        cached = (beer_data.get(source) or {}).get(product_id) or {}
+        for key, value in cached.items():
+            if value not in (None, ""):
+                entry[key] = value
+    return entry

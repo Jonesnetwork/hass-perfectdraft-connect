@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1
+
+- Resolve active and favourite beer names from the same runtime catalogue as their attributes.
+- Add verified Budweiser keg ID 31747 and its 3°C serving recommendation.
+- Resolve additional beers from exact app product IDs in the live range and use their metadata for shop refreshes.
+- Support expanded API keg references and preserve user-local catalogue overrides.
+- Keep the ideal beer temperature control available for identified kegs, including when a recommendation already exists.
+- Preserve entity IDs, authentication and machine-control behaviour.
+
 ## 1.0.0
 
 - Establish Perfect Draft Connect as an independent project based on 0.6.8.1.

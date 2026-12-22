@@ -7,7 +7,7 @@ from typing import Any
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 
-from .catalogue import lookup_product
+from .catalogue import lookup_product, product_id_from_ref, resolve_product
 from .const import DOMAIN
 from .coordinator import PerfectDraftDataUpdateCoordinator
 
@@ -35,17 +35,6 @@ def setting(coordinator: PerfectDraftDataUpdateCoordinator) -> dict[str, Any]:
 def active_keg(coordinator: PerfectDraftDataUpdateCoordinator) -> dict[str, Any]:
     """Return active keg metadata."""
     return (coordinator.data or {}).get("_active_keg") or {}
-
-
-def product_id_from_ref(product_ref: Any) -> str | None:
-    """Extract a product ID from an API product reference."""
-    if product_ref is None:
-        return None
-    if isinstance(product_ref, dict):
-        product_ref = product_ref.get("@id") or product_ref.get("id")
-    if product_ref is None:
-        return None
-    return str(product_ref).rsplit("/", 1)[-1]
 
 
 def active_product_id(coordinator: PerfectDraftDataUpdateCoordinator) -> str | None:
@@ -83,11 +72,7 @@ def catalogue_entry(
     """Return the runtime catalogue entry, with static fallback."""
     if not product_id:
         return {}
-    runtime_catalogue = _runtime_beer_data(data).get("catalogue") or {}
-    entry = dict(runtime_catalogue.get(product_id) or lookup_product(product_id))
-    if product_id not in runtime_catalogue:
-        entry.update(local_catalogue_entry(product_id, data))
-    return entry
+    return resolve_product(product_id, _runtime_beer_data(data))
 
 
 def runtime_catalogue_value(
@@ -213,6 +198,8 @@ def catalogue_attributes(
         "shop_last_checked",
     ):
         value = shop_data(product_id, data).get(key)
+        if value in (None, ""):
+            value = catalogue.get(key)
         if value not in (None, ""):
             attrs[key] = value
     return attrs
@@ -234,7 +221,7 @@ def favorite_product_ids(data: dict[str, Any]) -> list[str]:
         product_id = product_id_from_ref(rating.get("keg"))
         if not product_id:
             continue
-        dedupe_key = str(catalogue_value(product_id, "name") or product_id).casefold()
+        dedupe_key = str(runtime_catalogue_value(product_id, "name", data) or product_id).casefold()
         if dedupe_key not in seen_beers:
             favorites.append(product_id)
             seen_beers.add(dedupe_key)
